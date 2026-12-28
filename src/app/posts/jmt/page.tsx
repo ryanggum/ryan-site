@@ -1,6 +1,6 @@
 // src/app/posts/jmt/page.tsx
 // Deployed JMT post. Imports only from assets/posts/jmt/ (tracked); the
-// full working draft lives in the gitignored posts/jmt-raw route.
+// full working draft is the gitignored posts/jmt-raw/page.draft.tsx.
 
 import type { Metadata } from "next";
 import PostShell from "../components/PostShell";

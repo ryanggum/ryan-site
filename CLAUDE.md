@@ -78,6 +78,8 @@ Grid thumbnails are pre-built static files, not Vercel image optimizer output: t
 - A photo grid without `folder` falls back to the optimizer locally (for drafts) and throws on Vercel builds.
 - `/thumbs/*` is cached for a year; URLs carry the photo's hash as `?v=`, so replacing a photo in place is safe.
 
+<!-- BEGIN:nextjs-agent-rules -->
+
 # This is NOT the Next.js you know
 
 This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` (resolved from this file's directory; in monorepos the `next` package may not be visible from the repo root) before writing any code. Heed deprecation notices.
