@@ -32,4 +32,6 @@ export const flights: Flight[] = [
   { seq: 25, from: "LGA", to: "MSP" },
   { seq: 26, from: "MSP", to: "LGA" },
   { seq: 27, from: "DCA", to: "LGA" },
+  { seq: 28, from: "LAX", to: "JFK" },
+  { seq: 29, from: "DCA", to: "LGA" },
 ];

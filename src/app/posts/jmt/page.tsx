@@ -10,7 +10,6 @@ import { getPostMeta, stripHtml } from "@/lib/posts";
 import day1Img1578 from "@/app/assets/posts/jmt/IMG_1578.jpg";
 
 const post = getPostMeta("jmt")!;
-
 const title = stripHtml(post.title);
 const description = post.description;
 
