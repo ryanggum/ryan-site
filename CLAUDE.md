@@ -72,7 +72,7 @@ Tailwind CSS v4 (`@import "tailwindcss"` in `src/app/globals.css`, no separate c
 
 Grid thumbnails are pre-built static files, not Vercel image optimizer output: the free tier's transformation, cache-read and cache-write quotas were all being hit. Don't reintroduce the optimizer on a deployed page.
 
-- `scripts/thumbs.mjs` (`npm run thumbs`) writes quality-75 WebPs to `public/thumbs/<folder>/<name>-<width>.webp` for every photo under `src/app/assets` (except the gitignored `posts/jmt-raw`), and records source hashes in `scripts/thumbs-manifest.json`. Both are committed. `prebuild` runs it with `--check` and fails the build if any thumbnail is missing or outdated.
+- `scripts/thumbs.mjs` (`npm run thumbs`) writes quality-75 WebPs to `public/thumbs/<folder>/<name>-<width>.webp` for every photo under `src/app/assets` (except the gitignored `posts/jmt-raw`), and records source hashes in `scripts/thumbs-manifest.json`. Both are committed. `prebuild` runs it with `--check` and fails the build if any thumbnail is missing, outdated, or left over from a removed or renamed photo.
 - Widths live in `src/lib/thumbWidths.json`, shared by the script and `images.deviceSizes` in `next.config.ts`. After changing them, rerun the script.
 - `DisplayGrid`/`ImageGridStack` take `folder`, the photos' folder under `src/app/assets` (e.g. `"parks/zion"`, `"posts/hawaii"`), so every photo in a grid must come from that one folder. `thumbLoader` (`src/lib/thumbs.ts`) turns it plus the static import's URL into the thumbnail URL; it relies on Next naming built files `<name>.<hash>.<ext>`.
 - A photo grid without `folder` falls back to the optimizer locally (for drafts) and throws on Vercel builds.

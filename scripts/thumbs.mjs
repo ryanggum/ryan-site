@@ -84,13 +84,23 @@ await pool(photos, async (photo) => {
 });
 stale.sort();
 
+// Thumbnails whose source photo (or width) is gone: deleted or renamed.
+const wanted = new Set(photos.flatMap((p) => outputsFor(p).map((o) => o.file)));
+const orphans = (await walk(OUT, /\.webp$/)).filter((f) => !wanted.has(f));
+
 if (checkOnly) {
-  if (stale.length) {
-    console.error(
-      `${stale.length} photo(s) have missing or outdated thumbnails:\n` +
-        stale.map((f) => `  ${f}`).join("\n") +
-        `\nRun "npm run thumbs" and commit the result.`,
-    );
+  if (stale.length || orphans.length) {
+    if (stale.length)
+      console.error(
+        `${stale.length} photo(s) have missing or outdated thumbnails:\n` +
+          stale.map((f) => `  ${f}`).join("\n"),
+      );
+    if (orphans.length)
+      console.error(
+        `${orphans.length} leftover thumbnail(s) from removed or renamed photos:\n` +
+          orphans.map((f) => `  ${f}`).join("\n"),
+      );
+    console.error('Run "npm run thumbs" and commit the result.');
     process.exit(1);
   }
   console.log(`Thumbnails up to date (${photos.length} photos).`);
@@ -99,6 +109,10 @@ if (checkOnly) {
 
 const { default: sharp } = await import("sharp");
 sharp.concurrency(1); // the pool supplies the parallelism
+
+// Prune before generating: on macOS a capitalization-only rename makes the old
+// and new names the same file, so pruning last would delete the new thumbnail.
+for (const file of orphans) await rm(path.join(OUT, file));
 
 await pool(stale, async (photo) => {
   const input = await readFile(path.join(ASSETS, photo));
@@ -111,11 +125,6 @@ await pool(stale, async (photo) => {
       .toFile(path.join(OUT, file));
   }
 });
-
-// Remove thumbnails whose source photo (or width) is gone.
-const wanted = new Set(photos.flatMap((p) => outputsFor(p).map((o) => o.file)));
-const orphans = (await walk(OUT, /\.webp$/)).filter((f) => !wanted.has(f));
-for (const file of orphans) await rm(path.join(OUT, file));
 
 const sorted = Object.fromEntries(photos.map((p) => [p, hashes[p]]));
 await writeFile(
