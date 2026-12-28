@@ -39,6 +39,7 @@ export const posts: Post[] = [
     i: 7,
     title: "Nonrev",
     date: 20260901,
+    hidden: true,
   },
 ];
 

@@ -18,7 +18,7 @@ export const metadata: Metadata = {
 
 export default function Page() {
   const postsByYear = groupByYear(
-    posts,
+    posts.filter((post) => !post.hidden),
     (post) => Math.trunc(post.date / 10000),
     (a, b) => b.date - a.date,
   );

@@ -24,7 +24,8 @@ variable names are fine to write.
 
 ```bash
 npm run dev      # start dev server (Next.js, Turbopack by default)
-npm run build     # production build (also runs next-sitemap via postbuild)
+npm run build     # production build (checks thumbnails first; runs next-sitemap after)
+npm run thumbs    # regenerate grid thumbnails after adding/replacing photos
 npm run start     # serve the production build
 npm run lint      # eslint via eslint.config.mjs (next/core-web-vitals + next/typescript)
 npm run format    # prettier --write . (printWidth 80, see .prettierrc)
@@ -41,7 +42,7 @@ The site has two independent, similarly-structured content systems that are easy
 - **Rolls / Parks** (`/parks`, `/parks/[slug]`): film photo albums. Metadata lives in `src/lib/rolls.ts` (exports `albums`, `albumSlugs`, `getAlbumMeta`). Each album's photos live in `src/app/assets/parks/<slug>/photos.ts`, which imports local `.jpg` files and exports a default `Photo[]`.
 - **Posts** (`/posts`, `/posts/<slug>`): written pieces. Metadata lives in `src/lib/posts.ts` (exports `posts`, `getPostMeta`, `stripHtml`). Unlike parks, there's no dynamic `[slug]` route or generated params — each post is its own hand-authored route directory under `src/app/posts/<slug>/page.tsx`. Post photos are imported straight into `page.tsx` from `src/app/assets/posts/<slug>/` (no `photos.ts`; JMT's leftover one is unused).
 
-Both metadata arrays carry an `i` (display index), and both list/detail pages group entries by year via the shared `groupByYear` helper (`src/lib/groupByYear.ts`) — `groupAlbumsByYear` in `src/app/parks/util/util.ts` wraps it for albums, `posts/page.tsx` calls it directly — sorted descending by year and, within a year, by roll number / date. When adding a new roll or post, add an entry to the corresponding array in `src/lib/rolls.ts` / `src/lib/posts.ts` — the list/detail pages and static params derive entirely from these arrays.
+Both metadata arrays carry an `i` (display index), and both list/detail pages group entries by year via the shared `groupByYear` helper (`src/lib/groupByYear.ts`) — `groupAlbumsByYear` in `src/app/parks/util/util.ts` wraps it for albums, `posts/page.tsx` calls it directly — sorted descending by year and, within a year, by roll number / date. When adding a new roll or post, add an entry to the corresponding array in `src/lib/rolls.ts` / `src/lib/posts.ts` — the list/detail pages and static params derive entirely from these arrays. After adding photos, run `npm run thumbs` and commit `public/thumbs` plus the manifest. A post with `hidden: true` keeps its page but is left out of the `/posts` list.
 
 ### Album photo loading
 
@@ -49,11 +50,11 @@ Both parks pages load an album's photos through `loadAlbumPhotos(slug)` in `src/
 
 ### Shared display components
 
-`src/app/components/display/DisplayGrid.tsx` (client) renders any `Photo[]` as a responsive image grid using `next/image` (thumbnails use `quality={100}` but are still resized/optimized), and opens `src/app/components/display/Lightbox.tsx` (client) as a fullscreen viewer on click. Both `/parks` (album previews + full album pages) and any post that shows photos reuse `DisplayGrid`. `Photo` and `AlbumMeta` types are defined once in `src/lib/types.ts`.
+`src/app/components/display/DisplayGrid.tsx` (client) renders any `Photo[]` as a responsive image grid using `next/image` with pre-built thumbnails (see Thumbnails below), and opens `src/app/components/display/Lightbox.tsx` (client) as a fullscreen viewer on click. Both `/parks` (album previews + full album pages) and any post that shows photos reuse `DisplayGrid`. `Photo` and `AlbumMeta` types are defined once in `src/lib/types.ts`.
 
 `DisplayGrid` accepts an exact `sizes` string; the parks pages pass one computed from their own padding/max-width/gaps (prefixed with `auto`), kept next to the layout classes it mirrors — update it if that padding changes. Without `sizes` it falls back to `auto` plus a viewport-per-column guess capped at `width`, which only errs larger (posts use this fallback).
 
-`Lightbox` receives the whole `images` array plus an `activeIndex` and `onNavigate` callback from `DisplayGrid` (not a single resolved photo) — this is what lets `ArrowLeft`/`ArrowRight` and horizontal swipe step through the same photo set the grid was built from (3 previews on `/parks`, the full album on an album page) without wraparound at the ends. After the current photo loads it preloads the neighboring originals. It also locks background scroll while open, closes on `Escape` or a tap on the backdrop, sizes the image with CSS (`max-w`/`max-h`, no JS viewport tracking), moves DOM focus onto itself on mount (so the triggering thumbnail button doesn't retain a stray focus ring), keeps `Tab` from escaping into the page, returns focus to the thumbnail on close only when it was opened from the keyboard, and renders its `<Image>` with `unoptimized` so the full-resolution original file is what's displayed and what a "Save Image As" downloads (as opposed to Next's re-encoded webp/avif, which `DisplayGrid`'s thumbnails still use).
+`Lightbox` receives the whole `images` array plus an `activeIndex` and `onNavigate` callback from `DisplayGrid` (not a single resolved photo) — this is what lets `ArrowLeft`/`ArrowRight` and horizontal swipe step through the same photo set the grid was built from (3 previews on `/parks`, the full album on an album page) without wraparound at the ends. After the current photo loads it preloads the neighboring originals. It also locks background scroll while open, closes on `Escape` or a tap on the backdrop, sizes the image with CSS (`max-w`/`max-h`, no JS viewport tracking), moves DOM focus onto itself on mount (so the triggering thumbnail button doesn't retain a stray focus ring), keeps `Tab` from escaping into the page, returns focus to the thumbnail on close only when it was opened from the keyboard, and renders its `<Image>` with `unoptimized` so the full-resolution original file is what's displayed and what a "Save Image As" downloads (as opposed to the re-encoded webp thumbnails in `DisplayGrid`).
 
 ### Posts composition
 
@@ -67,11 +68,15 @@ Tailwind CSS v4 (`@import "tailwindcss"` in `src/app/globals.css`, no separate c
 
 `@/*` maps to `src/*` (see `tsconfig.json`). `/parks/[slug]` is a dynamic route whose `generateStaticParams` comes from `albumSlugs` (`src/lib/rolls.ts`); posts have no dynamic route or generated params — each is its own directory (see above). Either way the site is fully statically generated at build time — there's no runtime data fetching.
 
-### Image optimization cache
+### Thumbnails
 
-`next.config.ts` sets `images.minimumCacheTTL` to one year (vs. Next's 4h default) because photos are immutable once published; leave this as-is rather than "fixing" it back to the default. It also whitelists `images.qualities: [100]` (the only value `DisplayGrid` requests) — any `quality` prop passed to `next/image` elsewhere in the codebase must be in this allowlist or the build fails. Don't add other quality values to the allowlist without deliberately intending it: each additional value doubles the distinct width×format×quality variants Next has to generate and cache-write for every image, and this project's Vercel free-tier Image Optimization cache-write quota has been blown through by exactly that before.
+Grid thumbnails are pre-built static files, not Vercel image optimizer output: the free tier's transformation, cache-read and cache-write quotas were all being hit. Don't reintroduce the optimizer on a deployed page.
 
-<!-- BEGIN:nextjs-agent-rules -->
+- `scripts/thumbs.mjs` (`npm run thumbs`) writes quality-75 WebPs to `public/thumbs/<folder>/<name>-<width>.webp` for every photo under `src/app/assets` (except the gitignored `posts/jmt-raw`), and records source hashes in `scripts/thumbs-manifest.json`. Both are committed. `prebuild` runs it with `--check` and fails the build if any thumbnail is missing or outdated.
+- Widths live in `src/lib/thumbWidths.json`, shared by the script and `images.deviceSizes` in `next.config.ts`. After changing them, rerun the script.
+- `DisplayGrid`/`ImageGridStack` take `folder`, the photos' folder under `src/app/assets` (e.g. `"parks/zion"`, `"posts/hawaii"`), so every photo in a grid must come from that one folder. `thumbLoader` (`src/lib/thumbs.ts`) turns it plus the static import's URL into the thumbnail URL; it relies on Next naming built files `<name>.<hash>.<ext>`.
+- A photo grid without `folder` falls back to the optimizer locally (for drafts) and throws on Vercel builds.
+- `/thumbs/*` is cached for a year; URLs carry the photo's hash as `?v=`, so replacing a photo in place is safe.
 
 # This is NOT the Next.js you know
 

@@ -44,6 +44,7 @@ export default function Album({
         <DisplayGrid
           title={meta.title}
           images={images}
+          folder={`parks/${meta.slug}`}
           columns={3}
           priority
           sizes={GRID_SIZES}

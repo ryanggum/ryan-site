@@ -71,6 +71,7 @@ export default async function ParksPage() {
                     <DisplayGrid
                       title={album.title}
                       images={album.images}
+                      folder={`parks/${album.slug}`}
                       priority={yearIdx === 0 && albumIdx === 0}
                       sizes={PREVIEW_SIZES}
                     />

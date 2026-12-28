@@ -37,6 +37,8 @@ export type Post = {
   subtitle?: string;
   date: number;
   description?: string;
+  /** Keep the page and its URL, but leave it out of the /posts list. */
+  hidden?: boolean;
 };
 
 // A CSS aspect ratio as width/height, e.g. "3/2" or "4/3".

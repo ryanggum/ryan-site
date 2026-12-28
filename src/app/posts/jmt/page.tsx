@@ -24,7 +24,11 @@ export const metadata: Metadata = {
 export default function Page() {
   return (
     <PostShell title="I hiked the John Muir Trail" subtitle="Announcement">
-      <ImageGridStack title="" rows={[{ images: [day1Img1578], width: 600 }]} />
+      <ImageGridStack
+        title=""
+        folder="posts/jmt"
+        rows={[{ images: [day1Img1578], width: 600 }]}
+      />
     </PostShell>
   );
 }

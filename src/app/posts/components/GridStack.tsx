@@ -40,10 +40,13 @@ export type GridRow = (
  */
 export function ImageGridStack({
   title,
+  folder,
   rows,
   ratio,
 }: {
   title: string;
+  /** The photos' folder under src/app/assets; see DisplayGrid. */
+  folder?: string;
   rows: GridRow[];
   /** Thumbnail shape for every row that doesn't set its own. */
   ratio?: AspectRatio;
@@ -54,6 +57,7 @@ export function ImageGridStack({
         <DisplayGrid
           key={i}
           title={title}
+          folder={folder}
           {...(row.images
             ? { images: row.images.map(toPhoto), ratio: row.ratio ?? ratio }
             : { videos: row.videos, ratio: row.ratio })}

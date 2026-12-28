@@ -3,6 +3,7 @@
 
 import Image from "next/image";
 import { useState } from "react";
+import { thumbLoader } from "@/lib/thumbs";
 import type { AspectRatio, Photo, Video } from "@/lib/types";
 import Lightbox from "./Lightbox";
 
@@ -14,6 +15,7 @@ export default function DisplayGrid({
   title,
   images,
   videos,
+  folder,
   width,
   columns,
   ratio,
@@ -21,6 +23,12 @@ export default function DisplayGrid({
   sizes,
 }: Media & {
   title: string;
+  /**
+   * The photos' folder under src/app/assets, e.g. "parks/zion", used to find
+   * their pre-built thumbnails. Without it the grid falls back to Next's
+   * image optimizer, which is fine for local drafts but fails a Vercel build.
+   */
+  folder?: string;
   /** Max rendered width in px; the grid shrinks below it with its container. */
   width?: number;
   /** Fixed column count at every breakpoint. Defaults to 1/2/3 by image count. */
@@ -43,6 +51,14 @@ export default function DisplayGrid({
   sizes?: string;
 }) {
   const [active, setActive] = useState<number | null>(null);
+
+  // VERCEL is only defined server-side, so this fires while prerendering.
+  if (images && !folder && process.env.VERCEL) {
+    throw new Error(
+      `DisplayGrid "${title}" needs a \`folder\` so it uses pre-built thumbnails`,
+    );
+  }
+  const loader = folder ? thumbLoader(folder) : undefined;
 
   const count = images?.length ?? videos?.length ?? 0;
   const cols = columns ?? (Math.min(count, 3) || 1);
@@ -125,7 +141,7 @@ export default function DisplayGrid({
                   loading={eager ? "eager" : undefined}
                   fetchPriority={eager ? "high" : undefined}
                   sizes={imageSizes}
-                  quality={100}
+                  loader={loader}
                   // Static JPEG imports always carry a blurDataURL.
                   placeholder="blur"
                   className="object-cover transition-transform duration-200 ease-out group-hover:-translate-y-0.5"
